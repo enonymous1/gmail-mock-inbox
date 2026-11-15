@@ -13,7 +13,11 @@ import re
 from datetime import date
 
 _SIZE_RE = re.compile(r"^(\d+(?:\.\d+)?)\s*([kmg]?b?)?$", re.IGNORECASE)
-_TOKEN_RE = re.compile(r'"([^"]+)"|(\S+)')
+# One token is field:"quoted value", "quoted phrase", or a bare word.
+# The field:"..." alternative must come first, or label:"Home Depot"
+# splits into label:"Home + Depot" and matches nothing.
+_TOKEN_RE = re.compile(r'[A-Za-z]+:"[^"]+"|"[^"]+"|\S+')
+_FIELD_QUOTED_RE = re.compile(r'^([A-Za-z]+):"(.*)"$')
 
 
 def parse_size(value: str) -> int | None:
@@ -55,11 +59,8 @@ def parse_query(query: str) -> list[list[Clause]]:
     Returns a list of groups; a message matches when it matches every
     clause in at least one group. Empty query -> [[]] (match all).
     """
-    tokens: list[str] = []
-    for quoted, bare in _TOKEN_RE.findall(query or ""):
-        tokens.append(quoted if quoted else bare)
     groups: list[list[Clause]] = [[]]
-    for tok in tokens:
+    for tok in _TOKEN_RE.findall(query or ""):
         if tok.upper() == "OR":
             groups.append([])
             continue
@@ -68,6 +69,13 @@ def parse_query(query: str) -> list[list[Clause]]:
             tok = tok[1:]
             if not tok:
                 continue
+        m = _FIELD_QUOTED_RE.match(tok)
+        if m and m.group(1).lower() in {"from", "to", "subject", "label"}:
+            groups[-1].append(Clause(m.group(1).lower(), m.group(2), negated))
+            continue
+        if len(tok) >= 2 and tok.startswith('"') and tok.endswith('"'):
+            groups[-1].append(Clause("text", tok[1:-1], negated))
+            continue
         if ":" in tok:
             field, value = tok.split(":", 1)
             field = field.lower()

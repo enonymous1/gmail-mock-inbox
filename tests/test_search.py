@@ -21,6 +21,16 @@ def test_negation_and_quotes():
     assert not matches(MSG, "phone -case")
 
 
+def test_quoted_field_value():
+    # label:"Home Depot" must stay one token; the naive split into
+    # label:"Home + Depot" matched nothing (caught by live smoke test).
+    msg = dict(MSG, labels=["INBOX", "Home Depot"])
+    assert matches(msg, 'label:"Home Depot"')
+    assert not matches(msg, 'label:"Lowes"')
+    assert matches(msg, 'from:"orders@amazon.example.com"')
+    assert matches(msg, 'subject:"order shipped"')
+
+
 def test_operators():
     assert matches(MSG, "is:unread is:starred label:Amazon in:inbox has:attachment")
     assert not matches(MSG, "is:read")
