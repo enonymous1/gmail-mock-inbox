@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{% if label %}{{ label }} — {% elif q %}{{ q }} — {% endif %}Mock Gmail{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <h1>{% if label %}{{ label }}{% elif q %}Search: <code>{{ q }}</code>{% else %}Inbox{% endif %}</h1>
+  <span class="sub">{{ total }} messages{% if total > page_size %} &middot; page {{ page }}{% endif %}</span>
+  {% if q or label %}<a class="btn" href="{{ url_for('inbox') }}">Clear</a>{% endif %}
+</div>
+{% if q %}
+<p class="small muted">Operators: <code>from:</code> <code>to:</code> <code>subject:</code> <code>label:</code> <code>in:inbox|starred|spam|trash|all</code> <code>is:read|unread|starred|important</code> <code>has:attachment</code> <code>larger:5M</code> <code>after:2026-10-01</code> &middot; <code>"quoted phrase"</code>, <code>-from:x</code>, <code>OR</code>. Try: <a href="{{ url_for('inbox', q='has:attachment larger:5M') }}">has:attachment larger:5M</a> &middot; <a href="{{ url_for('inbox', q='label:&quot;Home Depot&quot;') }}">label:"Home Depot"</a> &middot; <a href="{{ url_for('inbox', q='from:amazon.example.com is:unread') }}">from:amazon is:unread</a></p>
+{% endif %}
+<div class="card">
+<table class="rows">
+  {% for m in messages %}
+  <tr class="{% if not m.read %}unread{% endif %}">
+    <td style="width:28px">{% if m.starred %}<span class="star">★</span>{% else %}<span style="color:var(--muted)">☆</span>{% endif %}</td>
+    <td style="width:180px">{{ m.from_name }}</td>
+    <td class="subj"><a href="{{ url_for('message', msg_id=m.id) }}" style="color:var(--ink)">{{ m.subject }}</a> <span class="muted">— {{ m.snippet }}</span></td>
+    <td class="labels" style="width:240px">{% for lab in m.labels %}{% if lab not in ('INBOX',) %}<span class="chip">{{ lab }}</span>{% endif %}{% endfor %}</td>
+    <td style="width:26px">{% if m.has_attachment %}📎{% endif %}</td>
+    <td style="width:110px">{{ m.date[:10] }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" style="padding:18px">No messages match. Try clearing the search or <a href="{{ url_for('inbox') }}">back to Inbox</a>.</td></tr>
+  {% endfor %}
+</table>
+</div>
+<div class="pager">
+  {% if page > 1 %}<a class="btn" href="{{ url_for('inbox', q=q, label=label, page=page-1) }}">← Newer</a>{% endif %}
+  {% if total > page * page_size %}<a class="btn" href="{{ url_for('inbox', q=q, label=label, page=page+1) }}">Older →</a>{% endif %}
+  <span>Showing {{ messages|length }} of {{ total }}</span>
+</div>
+{% endblock %}

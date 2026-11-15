@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<title>{% block title %}Mock Gmail{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="{{ url_for('inbox') }}" style="color:var(--ink);text-decoration:none">Mock<span>Gmail</span></a>
+  <span class="mock">SEEDED DEMO &middot; NO REAL MAIL</span>
+  <form class="search" action="{{ url_for('inbox') }}" method="get">
+    <input type="search" name="q" value="{{ q|default('') }}" placeholder="Search mail — try from:amazon.example.com, has:attachment, larger:5M, label:&quot;Home Depot&quot;" aria-label="Search mail" />
+  </form>
+  <span class="meta">{{ counts.inbox }} inbox &middot; {{ counts.inbox_unread }} unread</span>
+  <form action="{{ url_for('reset') }}" method="post"><button class="btn" type="submit" title="Restore the seed data">Reset demo</button></form>
+</header>
+<div class="layout">
+  <aside>
+    <a class="nav {% if not label and not q %}active{% endif %}" href="{{ url_for('inbox') }}"><span>Inbox</span><span class="n">{{ counts.inbox_unread }} / {{ counts.inbox }}</span></a>
+    <a class="nav" href="{{ url_for('inbox', q='is:starred') }}"><span>Starred</span><span class="n">{{ counts.starred }}</span></a>
+    <a class="nav" href="{{ url_for('inbox', q='in:spam') }}"><span>Spam</span><span class="n">{{ counts.spam }}</span></a>
+    <a class="nav" href="{{ url_for('inbox', q='in:trash') }}"><span>Trash</span><span class="n">{{ counts.trash }}</span></a>
+    <a class="nav" href="{{ url_for('inbox', q='in:all') }}"><span>All Mail</span><span class="n">{{ counts.total }}</span></a>
+    <h3>Pages</h3>
+    <a class="nav" href="{{ url_for('labels') }}"><span>Labels — verify &amp; rename</span></a>
+    <a class="nav" href="{{ url_for('filters') }}"><span>Filters — security check</span></a>
+    <h3>Labels</h3>
+    {% for lab in labels|default([]) %}
+    <a class="nav {% if label == lab %}active{% endif %}" href="{{ url_for('inbox', label=lab) }}"><span>{{ lab }}</span><span class="n">{{ counts.by_label.get(lab, 0) }}</span></a>
+    {% endfor %}
+    <p class="small muted" style="padding:0 10px">Seed 42 &middot; 400 messages &middot; 42 labels &middot; 24 filters. All senders are fictional <code>*.example.com</code>.</p>
+  </aside>
+  <main>{% block content %}{% endblock %}</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gmail-mock-inbox"
+version = "0.1.0"
+description = "Seeded, local-only Gmail-like inbox for demos and training — no real mail, no Google account."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = ["flask>=3.0"]
+
+[project.optional-dependencies]
+dev = ["faker>=19", "pytest>=8"]
+
+[project.scripts]
+gmail-mock = "gmail_mock.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Filters — Mock Gmail{% endblock %}
+{% block content %}
+<div class="toolbar"><h1>Filters</h1><span class="sub">{{ filters|length }} filters</span><a class="btn" href="{{ url_for('filters_export') }}">Download mailFilters.xml</a></div>
+<p class="muted">Same heuristics as gmail-filter-builder's security check, run over the seeded filters only — it never changes or deletes anything.</p>
+{% if security.high or security.medium %}
+<section class="card" style="margin-bottom:14px">
+  <h2>Security check</h2>
+  {% for r in security.high %}<p><span class="badge high">High</span> <b>{{ r.name }}</b> — {{ r.why }}</p>{% endfor %}
+  {% for r in security.medium %}<p><span class="badge med">Medium</span> <b>{{ r.name }}</b> — {{ r.why }}</p>{% endfor %}
+</section>
+{% endif %}
+{% if duplicates %}
+<section class="card" style="margin-bottom:14px">
+  <h2>Duplicate filters — {{ duplicates|length }} group(s)</h2>
+  {% for g in duplicates %}<p>{% for f in g %}<code>{{ f.id }}</code> {{ f.name }}{% if not loop.last %} &middot; {% endif %}{% endfor %}</p>{% endfor %}
+</section>
+{% endif %}
+<div class="card"><table class="rows wrap">
+  <tr><td><b>Filter</b></td><td><b>Matches</b></td><td><b>Then</b></td></tr>
+  {% for f in filters %}
+  <tr>
+    <td style="white-space:normal">{{ f.name }} <span class="muted">({{ f.id }})</span></td>
+    <td style="white-space:normal">{% for k, v in f.criteria.items() %}<span class="chip">{{ k }}: {{ v }}</span>{% else %}<span class="chip">all mail</span>{% endfor %}</td>
+    <td style="white-space:normal">{% for k, v in f.actions.items() %}<span class="chip">{{ k }}: {{ v }}</span>{% endfor %}</td>
+  </tr>
+  {% endfor %}
+</table></div>
+<p class="small muted" style="margin-top:10px">Export is Gmail's own <code>mailFilters.xml</code> format — the file Gmail's Settings → Filters → Import filters accepts. Import it into a throwaway Gmail account only; the mock data is fictional.</p>
+{% endblock %}
