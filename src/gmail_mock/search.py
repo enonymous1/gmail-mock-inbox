@@ -3,7 +3,9 @@
 Supports the operators the demos need (and that gmail-filter-builder
 previews): from:, to:, subject:, label:, in:, is:, has:attachment,
 larger:, smaller:, after:, before:, bare terms (AND), "quoted phrases",
-- negation, and OR between groups.
+- negation, OR between groups, and parenthesised alternatives
+from:(facebookmail.com OR twitter.com). has:<word> matches the word
+in the message (mock semantics: Gmail has no has:unsubscribe operator).
 
 Messages are plain dicts as stored in data/seed.json. No Gmail API here.
 """
@@ -13,11 +15,15 @@ import re
 from datetime import date
 
 _SIZE_RE = re.compile(r"^(\d+(?:\.\d+)?)\s*([kmg]?b?)?$", re.IGNORECASE)
-# One token is field:"quoted value", "quoted phrase", or a bare word.
-# The field:"..." alternative must come first, or label:"Home Depot"
-# splits into label:"Home + Depot" and matches nothing.
-_TOKEN_RE = re.compile(r'[A-Za-z]+:"[^"]+"|"[^"]+"|\S+')
+# One token is field:(a OR b), field:"quoted value", (a OR b),
+# "quoted phrase", or a bare word. The field:(...) and field:"..."
+# alternatives must come first, or from:(facebookmail.com OR
+# twitter.com) splits into from:(facebookmail.com + OR + twitter.com)
+# and matches nothing.
+_TOKEN_RE = re.compile(r'[A-Za-z]+:\([^)]*\)|\([^)]*\)|[A-Za-z]+:"[^"]+"|"[^"]+"|\S+')
+_FIELD_PAREN_RE = re.compile(r'^([A-Za-z]+):\((.*)\)$')
 _FIELD_QUOTED_RE = re.compile(r'^([A-Za-z]+):"(.*)"$')
+_OR_SPLIT_RE = re.compile(r'\s+OR\s+|\s+', re.IGNORECASE)
 
 
 def parse_size(value: str) -> int | None:
@@ -42,15 +48,24 @@ def _parse_date(value: str) -> date | None:
 
 
 class Clause:
-    __slots__ = ("field", "value", "negated")
+    __slots__ = ("field", "value", "negated", "alts")
 
-    def __init__(self, field: str, value: str, negated: bool = False):
+    def __init__(self, field: str, value: str, negated: bool = False,
+                 alts: tuple[str, ...] | None = None):
         self.field = field
         self.value = value
         self.negated = negated
+        # Parenthesised alternatives, e.g. from:(a OR b): any one matches.
+        self.alts = alts
 
     def __repr__(self) -> str:  # pragma: no cover - debugging aid
         return f"Clause({self.field}={self.value!r}{' -' if self.negated else ''})"
+
+
+def _split_alts(inner: str) -> tuple[str, ...]:
+    """Split '(a OR b c)' into alternatives. Gmail treats space inside
+    parens as OR, so both separators mean 'any of these'."""
+    return tuple(p for p in _OR_SPLIT_RE.split(inner.strip()) if p)
 
 
 def parse_query(query: str) -> list[list[Clause]]:
@@ -69,6 +84,16 @@ def parse_query(query: str) -> list[list[Clause]]:
             tok = tok[1:]
             if not tok:
                 continue
+        m = _FIELD_PAREN_RE.match(tok)
+        if m and m.group(1).lower() in {"from", "to", "subject", "has"}:
+            field = m.group(1).lower()
+            alts = _split_alts(m.group(2))
+            groups[-1].append(Clause(field, m.group(2), negated, alts=alts))
+            continue
+        if len(tok) >= 2 and tok.startswith("(") and tok.endswith(")"):
+            groups[-1].append(Clause("text", tok[1:-1], negated,
+                                     alts=_split_alts(tok[1:-1])))
+            continue
         m = _FIELD_QUOTED_RE.match(tok)
         if m and m.group(1).lower() in {"from", "to", "subject", "label"}:
             groups[-1].append(Clause(m.group(1).lower(), m.group(2), negated))
@@ -96,8 +121,24 @@ def _haystack(msg: dict) -> str:
     ]).lower()
 
 
+def _field_text(msg: dict, field: str) -> str:
+    if field == "from":
+        return (msg.get("from_name", "") + " " + msg.get("from_email", "")).lower()
+    if field == "to":
+        return msg.get("to", "").lower()
+    if field == "subject":
+        return msg.get("subject", "").lower()
+    if field == "has":
+        # has:(word) searches the message words; has:attachment is separate.
+        return _haystack(msg)
+    return _haystack(msg)
+
+
 def _clause_matches(msg: dict, clause: Clause) -> bool:
     v = clause.value.lower()
+    if clause.alts:
+        hay = _field_text(msg, clause.field)
+        return any(alt.lower() in hay for alt in clause.alts)
     if clause.field == "text":
         return v in _haystack(msg)
     if clause.field == "from":
@@ -135,7 +176,10 @@ def _clause_matches(msg: dict, clause: Clause) -> bool:
     if clause.field == "has":
         if v == "attachment":
             return bool(msg.get("has_attachment"))
-        return False
+        # Mock semantics: has:<word> means the word appears in the
+        # message (Gmail has no has:unsubscribe operator; the word form
+        # is what the tutorial's hook string really needs to match).
+        return v in _haystack(msg)
     if clause.field in {"larger", "smaller"}:
         limit = parse_size(clause.value)
         if limit is None:

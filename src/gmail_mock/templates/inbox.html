@@ -7,7 +7,7 @@
   {% if q or label %}<a class="btn" href="{{ url_for('inbox') }}">Clear</a>{% endif %}
 </div>
 {% if q %}
-<p class="small muted">Operators: <code>from:</code> <code>to:</code> <code>subject:</code> <code>label:</code> <code>in:inbox|starred|spam|trash|all</code> <code>is:read|unread|starred|important</code> <code>has:attachment</code> <code>larger:5M</code> <code>after:2026-10-01</code> &middot; <code>"quoted phrase"</code>, <code>-from:x</code>, <code>OR</code>. Try: <a href="{{ url_for('inbox', q='has:attachment larger:5M') }}">has:attachment larger:5M</a> &middot; <a href="{{ url_for('inbox', q='label:&quot;Home Depot&quot;') }}">label:"Home Depot"</a> &middot; <a href="{{ url_for('inbox', q='from:amazon.example.com is:unread') }}">from:amazon is:unread</a></p>
+<p class="small muted">Operators: <code>from:</code> <code>to:</code> <code>subject:</code> <code>label:</code> <code>in:inbox|starred|spam|trash|all</code> <code>is:read|unread|starred|important</code> <code>has:attachment</code> <code>larger:5M</code> <code>after:2026-10-01</code> &middot; <code>"quoted phrase"</code>, <code>-from:x</code>, <code>OR</code>, <code>from:(a OR b)</code>. Try: <a href="{{ url_for('inbox', q='has:attachment larger:5M') }}">has:attachment larger:5M</a> &middot; <a href="{{ url_for('inbox', q='label:&quot;Home Depot&quot;') }}">label:"Home Depot"</a> &middot; <a href="{{ url_for('inbox', q='from:amazon.example.com is:unread') }}">from:amazon is:unread</a> &middot; <a href="{{ url_for('inbox', q='from:(facebookmail.com OR twitter.com) has:unsubscribe -urgent larger:10M') }}">tutorial hook query</a></p>
 {% endif %}
 <div class="card">
 <table class="rows">

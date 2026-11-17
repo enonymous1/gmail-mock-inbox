@@ -25,6 +25,12 @@ def test_seed_edge_cases_present():
     assert "SPAM" in by_id["msg-0022"]["labels"]
     assert "INBOX" not in by_id["msg-0023"]["labels"]  # archived
     assert by_id["msg-0024"]["labels"] == ["TRASH"]
+    # Tutorial-hook messages: the hook query matches 25/26, not 27.
+    from gmail_mock.search import search as search_msgs
+    hook = "from:(facebookmail.com OR twitter.com) has:unsubscribe -urgent larger:10M"
+    hits = {m["id"] for m in search_msgs(doc["messages"], hook)}
+    assert {"msg-0025", "msg-0026"} <= hits
+    assert "msg-0027" not in hits
 
 
 def test_five_rename_pairs():

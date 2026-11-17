@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gmail-mock-inbox"
-version = "0.1.0"
+version = "0.2.0"
 description = "Seeded, local-only Gmail-like inbox for demos and training — no real mail, no Google account."
 readme = "README.md"
 license = { text = "MIT" }

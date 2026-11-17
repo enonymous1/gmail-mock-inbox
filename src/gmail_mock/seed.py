@@ -143,7 +143,15 @@ def _msg(msg_id, thread_id, frm_name, frm_email, subject, body, when,
 
 
 def edge_cases() -> list[dict]:
-    """24 pinned messages that the demos point at by id."""
+    """27 pinned messages that the demos point at by id.
+
+    msg-0025..0027 are the tutorial-hook messages: social notifications
+    from facebookmail.com / twitter.com / linkedin.com, each carrying
+    "unsubscribe" and a >10 MB attachment, so the hook search string
+    ``from:(facebookmail.com OR twitter.com) has:unsubscribe -urgent
+    larger:10M`` matches the first two and excludes the third (its
+    subject says URGENT).
+    """
     t = datetime(2026, 11, 14, 9, 0, tzinfo=timezone.utc)
     d = timedelta(days=1)
     return [
@@ -244,6 +252,18 @@ def edge_cases() -> list[dict]:
              "Deleted: draft you threw away",
              "Trash demo: TRASH label only, shows in Trash and All Mail.",
              t - 40 * d, ["TRASH"], read=True),
+        _msg("msg-0025", "thread-0021", "Facebook", "notifications@facebookmail.com",
+             "New comment on your photo",
+             "Someone commented on your photo. To stop these emails, click unsubscribe at the bottom of this message.",
+             t - 1 * d, ["INBOX"], attachment=("photo.jpg", 12_000_000)),
+        _msg("msg-0026", "thread-0022", "Twitter", "notifications@twitter.com",
+             "Your weekly highlights",
+             "Your top posts this week, plus accounts to follow. Unsubscribe any time from your notification settings.",
+             t - 2 * d, ["INBOX"], attachment=("screenshot.png", 11_000_000)),
+        _msg("msg-0027", "thread-0023", "LinkedIn", "notifications@linkedin.com",
+             "URGENT: verify your account now",
+             "This is the -urgent exclusion demo: same shape as msg-0025/0026 (unsubscribe, 12 MB attachment) but its subject says URGENT, so -urgent drops it from the hook query.",
+             t - 3 * d, ["INBOX"], attachment=("photo.jpg", 12_000_000)),
     ]
 
 

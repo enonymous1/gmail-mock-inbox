@@ -46,6 +46,36 @@ def test_or_groups():
     assert not matches(MSG, "from:lowes.example.com OR from:target.example.com")
 
 
+def test_parenthesised_or_groups():
+    assert matches(MSG, "from:(amazon.example.com OR lowes.example.com)")
+    assert not matches(MSG, "from:(lowes.example.com OR target.example.com)")
+    assert matches(MSG, "(phone OR charger)")
+    assert not matches(MSG, "(charger OR invoice)")
+    assert matches(MSG, "subject:(order OR invoice)")
+
+
+def test_has_word():
+    assert matches(MSG, "has:unsubscribe") is False  # no 'unsubscribe' in MSG
+    msg = dict(MSG, body="Click unsubscribe at the bottom.")
+    assert matches(msg, "has:unsubscribe")
+    assert matches(msg, "has:(unsubscribe OR invoice)")
+
+
+def test_hook_string():
+    # The tutorial's 0:00 hook string, against hook-shaped messages.
+    hook = "from:(facebookmail.com OR twitter.com) has:unsubscribe -urgent larger:10M"
+    fb = dict(MSG, from_name="Facebook", from_email="notifications@facebookmail.com",
+              body="Click unsubscribe here.", size_bytes=12_000_000, subject="New comment")
+    tw = dict(MSG, from_name="Twitter", from_email="notifications@twitter.com",
+              body="Unsubscribe any time.", size_bytes=11_000_000, subject="Highlights")
+    li = dict(MSG, from_name="LinkedIn", from_email="notifications@linkedin.com",
+              body="Unsubscribe here.", size_bytes=12_000_000, subject="URGENT: verify")
+    assert matches(fb, hook)
+    assert matches(tw, hook)
+    assert not matches(li, hook)  # -urgent excludes it
+    assert not matches(dict(fb, size_bytes=1_000), hook)  # too small
+
+
 def test_parse_size():
     assert parse_size("5M") == 5 * 1024 ** 2
     assert parse_size("500K") == 500 * 1024

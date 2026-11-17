@@ -38,7 +38,7 @@ PYTHONPATH=src python -m gmail_mock.app serve
 
 | What to show | Where / how |
 | --- | --- |
-| Search operators | Search bar: `from:amazon.example.com`, `has:attachment larger:5M`, `label:"Home Depot"`, `is:unread`, `after:2026-10-01`, `"quoted phrase"`, `-from:x`, `OR` |
+| Search operators | Search bar: `from:amazon.example.com`, `has:attachment larger:5M`, `label:"Home Depot"`, `is:unread`, `after:2026-10-01`, `"quoted phrase"`, `-from:x`, `OR`, `from:(a OR b)` — the tutorial hook query `from:(facebookmail.com OR twitter.com) has:unsubscribe -urgent larger:10M` matches the pinned msg-0025/0026 and excludes msg-0027 (URGENT) |
 | Labels verify + rename | `/labels` — 5 normalised-only groups, apply the rename plan in-memory, Reset restores the seed |
 | Filters + security check | `/filters` — High/Medium findings, duplicate filters, Download `mailFilters.xml` (Gmail's own import format) |
 | Archive / star / read / delete | Open any message, use the buttons; Reset restores |
