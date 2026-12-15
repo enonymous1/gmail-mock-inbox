@@ -1,0 +1,59 @@
+{
+  "screenshots": [
+    {
+      "file": "inbox-light.png",
+      "page": "/inbox",
+      "device": "Desktop Chrome",
+      "viewport": "1280x720",
+      "device_scale_factor": 1,
+      "is_mobile": false,
+      "has_touch": false,
+      "color_scheme": "light",
+      "emulation": "Playwright device descriptor emulation, not a real device"
+    },
+    {
+      "file": "inbox-dark.png",
+      "page": "/inbox",
+      "device": "Desktop Chrome",
+      "viewport": "1280x720",
+      "device_scale_factor": 1,
+      "is_mobile": false,
+      "has_touch": false,
+      "color_scheme": "dark",
+      "emulation": "Playwright device descriptor emulation, not a real device"
+    },
+    {
+      "file": "settings-light.png",
+      "page": "/settings/filters",
+      "device": "Desktop Chrome",
+      "viewport": "1280x720",
+      "device_scale_factor": 1,
+      "is_mobile": false,
+      "has_touch": false,
+      "color_scheme": "light",
+      "emulation": "Playwright device descriptor emulation, not a real device"
+    },
+    {
+      "file": "inbox-mobile-light.png",
+      "page": "/inbox",
+      "device": "Pixel 7",
+      "viewport": "412x839",
+      "device_scale_factor": 2.625,
+      "is_mobile": true,
+      "has_touch": true,
+      "color_scheme": "light",
+      "emulation": "Playwright device descriptor emulation, not a real device"
+    },
+    {
+      "file": "inbox-mobile-dark.png",
+      "page": "/inbox",
+      "device": "Pixel 7",
+      "viewport": "412x839",
+      "device_scale_factor": 2.625,
+      "is_mobile": true,
+      "has_touch": true,
+      "color_scheme": "dark",
+      "emulation": "Playwright device descriptor emulation, not a real device"
+    }
+  ]
+}
