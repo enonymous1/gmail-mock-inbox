@@ -2,24 +2,48 @@
 {% block title %}{{ msg.subject }} — Mock Gmail{% endblock %}
 {% block content %}
 <div class="card">
-  <div class="msg-head">
-    <h1>{{ msg.subject }}</h1>
-    <p class="muted small">{{ msg.from_name }} &lt;{{ msg.from_email }}&gt; &rarr; {{ msg.to }} &middot; {{ msg.date[:10] }} {{ msg.date[11:16] }} UTC &middot; {{ (msg.size_bytes // 1024) }} KB{% if msg.has_attachment %} &middot; 📎 {{ msg.attachment_name }} ({{ (msg.attachment_size_bytes // 1024) }} KB){% endif %}</p>
-    <p>{% for lab in msg.labels %}<span class="chip">{{ lab }}</span>{% endfor %}{% if msg.starred %} <span class="star">★ Starred</span>{% endif %}{% if not msg.read %} <span class="badge med">Unread</span>{% endif %}</p>
-  </div>
-  <div class="msg-body">{{ msg.body }}</div>
-  <div class="toolbar" style="padding:0 18px 16px">
-    <form action="{{ url_for('toggle_star', msg_id=msg.id) }}" method="post"><input type="hidden" name="next" value="{{ url_for('message', msg_id=msg.id) }}"><button class="btn" type="submit">{% if msg.starred %}Unstar{% else %}Star{% endif %}</button></form>
-    <form action="{{ url_for('toggle_read', msg_id=msg.id) }}" method="post"><input type="hidden" name="next" value="{{ url_for('message', msg_id=msg.id) }}"><button class="btn" type="submit">{% if msg.read %}Mark unread{% else %}Mark read{% endif %}</button></form>
+  <div class="msg-actions">
+    <a class="btn" href="{{ url_for('inbox') }}">← Back</a>
     <form action="{{ url_for('archive', msg_id=msg.id) }}" method="post"><button class="btn" type="submit">Archive</button></form>
     <form action="{{ url_for('delete', msg_id=msg.id) }}" method="post"><button class="btn danger" type="submit">Delete</button></form>
-    <a class="btn" href="{{ url_for('inbox') }}">← Back to inbox</a>
+    <form action="{{ url_for('toggle_star', msg_id=msg.id) }}" method="post"><input type="hidden" name="next" value="{{ url_for('message', msg_id=msg.id) }}" /><button class="btn" type="submit">{% if msg.starred %}Unstar{% else %}Star{% endif %}</button></form>
+    <form action="{{ url_for('toggle_read', msg_id=msg.id) }}" method="post"><input type="hidden" name="next" value="{{ url_for('message', msg_id=msg.id) }}" /><button class="btn" type="submit">{% if msg.read %}Mark unread{% else %}Mark read{% endif %}</button></form>
+    <a class="btn" href="{{ url_for('compose', to=msg.from_email, subject='Re: ' + msg.subject) }}">Reply</a>
   </div>
+  <div class="msg-head">
+    <h1>{{ msg.subject }}</h1>
+    <p class="muted small">{{ msg.from_name }} &lt;{{ msg.from_email }}&gt; &rarr; {{ msg.to }} &middot; {{ msg.date|human_date }} &middot; {{ msg.size_bytes|human_size }}</p>
+    <p>
+      {% for lab in msg.labels %}
+        {% if lab not in ('INBOX','SENT') %}
+        <span class="chip">{{ lab }}
+          <form action="{{ url_for('message_label', msg_id=msg.id) }}" method="post" class="inline">
+            <input type="hidden" name="label" value="{{ lab }}" />
+            <input type="hidden" name="action" value="remove" />
+            <button type="submit" aria-label="Remove label {{ lab }}" class="label-remove">×</button>
+          </form>
+        </span>
+        {% endif %}
+      {% endfor %}
+      {% if msg.starred %} <span class="star-btn on" aria-label="Starred">★ Starred</span>{% endif %}
+      {% if msg.important %} <span class="badge med">Important</span>{% endif %}
+    </p>
+    <form action="{{ url_for('message_label', msg_id=msg.id) }}" method="post" class="apply-form">
+      <label class="small" for="applyLabel">Apply label</label>
+      <input type="text" id="applyLabel" name="label" list="labelOptions" placeholder="Existing or new label" class="label-input" />
+      <datalist id="labelOptions">{% for lab in labels %}<option value="{{ lab }}"></option>{% endfor %}</datalist>
+      <button class="btn" type="submit">Apply</button>
+    </form>
+    {% if msg.has_attachment %}
+    <p><span class="attach-chip"><span role="img" aria-label="Attachment">📎</span> {{ msg.attachment_name }} &middot; {{ msg.attachment_size_bytes|human_size }}</span></p>
+    {% endif %}
+  </div>
+  <div class="msg-body">{{ msg.body }}</div>
   {% if thread|length > 1 %}
-  <section style="border-top:1px solid var(--line)">
+  <section class="thread-sec">
     <h2>Thread — {{ thread|length }} messages</h2>
     {% for t in thread %}
-    <p class="small"><a href="{{ url_for('message', msg_id=t.id) }}">{{ t.date[:10] }} — {{ t.from_name }}: {{ t.subject }}</a>{% if t.id == msg.id %} <b>(this message)</b>{% endif %}</p>
+    <p class="small"><a href="{{ url_for('message', msg_id=t.id) }}">{{ t.date|human_date }} — {{ t.from_name }}: {{ t.subject }}</a>{% if t.id == msg.id %} <b>(this message)</b>{% endif %}</p>
     {% endfor %}
   </section>
   {% endif %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Compose — Mock Gmail{% endblock %}
+{% block content %}
+<div class="toolbar"><h1>Compose</h1><span class="sub">Saves to Sent in the mock — nothing is sent</span></div>
+<form method="post" class="card card-pad">
+  <div class="form-grid">
+    <div class="field full"><label for="cTo">To</label>
+      <input type="email" id="cTo" name="to" value="{{ to }}" required /></div>
+    <div class="field full"><label for="cSubject">Subject</label>
+      <input type="text" id="cSubject" name="subject" value="{{ subject }}" /></div>
+    <div class="field full"><label for="cBody">Message</label>
+      <textarea id="cBody" name="body"></textarea></div>
+  </div>
+  <div class="toolbar mt16">
+    <button class="btn primary" type="submit">Send (to mock Sent)</button>
+    <a class="btn" href="{{ url_for('inbox') }}">Discard</a>
+  </div>
+</form>
+{% endblock %}

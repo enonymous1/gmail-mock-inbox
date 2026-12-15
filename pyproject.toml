@@ -4,15 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gmail-mock-inbox"
-version = "0.2.0"
+version = "0.3.0"
 description = "Seeded, local-only Gmail-like inbox for demos and training — no real mail, no Google account."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
-dependencies = ["flask>=3.0"]
+dependencies = ["flask>=3.0,<4"]
 
 [project.optional-dependencies]
-dev = ["faker>=19", "pytest>=8"]
+dev = ["faker>=40,<41", "pytest>=8,<10", "ruff>=0.8,<1"]
 
 [project.scripts]
 gmail-mock = "gmail_mock.app:main"
@@ -22,3 +22,17 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+# Seed fixture prose (message bodies) is data, not code layout.
+[tool.ruff.lint.per-file-ignores]
+"src/gmail_mock/seed.py" = ["E501"]

@@ -3,31 +3,57 @@
 {% block content %}
 <div class="toolbar">
   <h1>{% if label %}{{ label }}{% elif q %}Search: <code>{{ q }}</code>{% else %}Inbox{% endif %}</h1>
-  <span class="sub">{{ total }} messages{% if total > page_size %} &middot; page {{ page }}{% endif %}</span>
+  <span class="sub">{{ range_start }}–{{ range_end }} of {{ total }} messages</span>
+  {% if q %}<a class="btn" href="{{ url_for('filter_new', q=q) }}">Create filter from search</a>{% endif %}
   {% if q or label %}<a class="btn" href="{{ url_for('inbox') }}">Clear</a>{% endif %}
 </div>
-{% if q %}
-<p class="small muted">Operators: <code>from:</code> <code>to:</code> <code>subject:</code> <code>label:</code> <code>in:inbox|starred|spam|trash|all</code> <code>is:read|unread|starred|important</code> <code>has:attachment</code> <code>larger:5M</code> <code>after:2026-10-01</code> &middot; <code>"quoted phrase"</code>, <code>-from:x</code>, <code>OR</code>, <code>from:(a OR b)</code>. Try: <a href="{{ url_for('inbox', q='has:attachment larger:5M') }}">has:attachment larger:5M</a> &middot; <a href="{{ url_for('inbox', q='label:&quot;Home Depot&quot;') }}">label:"Home Depot"</a> &middot; <a href="{{ url_for('inbox', q='from:amazon.example.com is:unread') }}">from:amazon is:unread</a> &middot; <a href="{{ url_for('inbox', q='from:(facebookmail.com OR twitter.com) has:unsubscribe -urgent larger:10M') }}">tutorial hook query</a></p>
-{% endif %}
-<div class="card">
-<table class="rows">
-  {% for m in messages %}
-  <tr class="{% if not m.read %}unread{% endif %}">
-    <td style="width:28px">{% if m.starred %}<span class="star">★</span>{% else %}<span style="color:var(--muted)">☆</span>{% endif %}</td>
-    <td style="width:180px">{{ m.from_name }}</td>
-    <td class="subj"><a href="{{ url_for('message', msg_id=m.id) }}" style="color:var(--ink)">{{ m.subject }}</a> <span class="muted">— {{ m.snippet }}</span></td>
-    <td class="labels" style="width:240px">{% for lab in m.labels %}{% if lab not in ('INBOX',) %}<span class="chip">{{ lab }}</span>{% endif %}{% endfor %}</td>
-    <td style="width:26px">{% if m.has_attachment %}📎{% endif %}</td>
-    <td style="width:110px">{{ m.date[:10] }}</td>
-  </tr>
-  {% else %}
-  <tr><td colspan="6" style="padding:18px">No messages match. Try clearing the search or <a href="{{ url_for('inbox') }}">back to Inbox</a>.</td></tr>
-  {% endfor %}
-</table>
-</div>
+{% if reset_done %}<p class="banner" role="status">Demo reset — seed restored exactly (messages, labels, and filters).</p>{% endif %}
+<p class="small muted">Operators: <code>from:</code> <code>to:</code> <code>subject:</code> <code>label:</code> <code>in:inbox|sent|starred|spam|trash|all</code> <code>is:read|unread|starred|important</code> <code>has:attachment</code> <code>larger:5M</code> <code>after:2026-10-01</code> &middot; <code>"quoted phrase"</code>, <code>-from:x</code>, <code>OR</code>, <code>from:(a OR b)</code>. Try: <a href="{{ url_for('inbox', q='has:attachment larger:5M') }}">has:attachment larger:5M</a> &middot; <a href="{{ url_for('inbox', q='label:"Home Depot"') }}">label:"Home Depot"</a> &middot; <a href="{{ url_for('inbox', q='from:(facebookmail.com OR twitter.com) has:unsubscribe -urgent larger:10M') }}">tutorial hook query</a></p>
+<form action="{{ url_for('bulk') }}" method="post">
+  <input type="hidden" name="next" value="{{ request.full_path }}" />
+  <div class="bulkbar" aria-label="Bulk actions">
+    <button class="btn" type="submit" name="action" value="archive">Archive</button>
+    <button class="btn" type="submit" name="action" value="read">Mark read</button>
+    <button class="btn" type="submit" name="action" value="unread">Mark unread</button>
+    <button class="btn danger" type="submit" name="action" value="delete">Delete</button>
+    <label class="small" for="bulkLabel">Apply label</label>
+    <input type="text" id="bulkLabel" name="label" list="labelOptions" placeholder="Label name" />
+    <datalist id="labelOptions">{% for lab in labels %}<option value="{{ lab }}"></option>{% endfor %}</datalist>
+    <button class="btn" type="submit" name="action" value="label">Apply</button>
+    <span class="small muted" id="bulkCount" aria-live="polite"></span>
+  </div>
+  <div class="card">
+  <table class="rows">
+    <thead><tr>
+      <th class="check" scope="col"><input type="checkbox" id="selectAll" aria-label="Select all messages on this page" /></th>
+      <th class="starcell" scope="col"><span class="muted" aria-hidden="true">★</span></th>
+      <th class="sender" scope="col">From</th>
+      <th class="subj" scope="col">Subject</th>
+      <th class="labels" scope="col">Labels</th>
+      <th class="attach" scope="col">File</th>
+      <th class="date" scope="col">Date</th>
+    </tr></thead>
+    <tbody>
+    {% for m in messages %}
+    <tr class="{% if not m.read %}unread{% endif %}">
+      <td class="check"><input type="checkbox" name="ids" value="{{ m.id }}" aria-label="Select message: {{ m.subject }}" /></td>
+      <td class="starcell"><button class="star-btn {% if m.starred %}on{% endif %}" type="submit" name="next" value="{{ request.full_path }}" formaction="{{ url_for('toggle_star', msg_id=m.id) }}" formmethod="post" aria-label="{% if m.starred %}Unstar{% else %}Star{% endif %} message: {{ m.subject }}" aria-pressed="{{ 'true' if m.starred else 'false' }}">{% if m.starred %}★{% else %}☆{% endif %}</button></td>
+      <td class="sender">{{ m.from_name }}{% if thread_counts[m.thread_id] > 1 %} <span class="thread-n">({{ thread_counts[m.thread_id] }})</span>{% endif %}{% if m.important %} <span class="important" title="Important" aria-label="Important">!</span>{% endif %}</td>
+      <td class="subj"><a href="{{ url_for('message', msg_id=m.id) }}">{{ m.subject }}</a> <span class="muted">— {{ m.snippet }}</span></td>
+      <td class="labels">{% for lab in m.labels %}{% if lab not in ('INBOX','SENT') %}<a class="chip" href="{{ url_for('inbox', label=lab) }}">{{ lab }}</a>{% endif %}{% endfor %}</td>
+      <td class="attach">{% if m.has_attachment %}<span role="img" aria-label="Has attachment">📎</span>{% endif %}</td>
+      <td class="date">{{ m.date|human_date }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7" class="pad18">No messages match. Try clearing the search or <a href="{{ url_for('inbox') }}">back to Inbox</a>.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</form>
 <div class="pager">
   {% if page > 1 %}<a class="btn" href="{{ url_for('inbox', q=q, label=label, page=page-1) }}">← Newer</a>{% endif %}
-  {% if total > page * page_size %}<a class="btn" href="{{ url_for('inbox', q=q, label=label, page=page+1) }}">Older →</a>{% endif %}
-  <span>Showing {{ messages|length }} of {{ total }}</span>
+  <span>{{ range_start }}–{{ range_end }} of {{ total }} &middot; page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a class="btn" href="{{ url_for('inbox', q=q, label=label, page=page+1) }}">Older →</a>{% endif %}
 </div>
 {% endblock %}

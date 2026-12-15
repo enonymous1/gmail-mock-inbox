@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Import filters — Mock Gmail{% endblock %}
+{% block content %}
+<div class="toolbar"><h1>Import filters</h1><span class="sub">{{ rows|length }} filter(s) would be created</span></div>
+<p class="muted">This mirrors Gmail's import confirmation: review the list, then create the filters. Nothing has changed yet.</p>
+<div class="card mb14"><table class="rows wrap">
+  <thead><tr><th scope="col">Matches</th><th scope="col">Then</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+  <tr>
+    <td>{% for chip in row.criteria %}<span class="chip">{{ chip }}</span>{% endfor %}<div class="small muted">{{ row.filter.name }}</div></td>
+    <td>{% for chip in row.actions %}<span class="chip">{{ chip }}</span>{% endfor %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<form action="{{ url_for('settings_import_create') }}" method="post">
+  <p><label><input type="checkbox" name="apply_to_matching" value="1" /> Also apply filter to matching conversations</label></p>
+  <p class="small muted">When ticked, each new filter's actions (label, Skip Inbox, mark read, star, delete) are applied to seeded mail that already matches.</p>
+  <div class="toolbar">
+    <button class="btn primary" type="submit">Create filters</button>
+    <a class="btn" href="{{ url_for('settings_filters') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

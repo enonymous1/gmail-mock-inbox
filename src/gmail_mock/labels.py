@@ -8,6 +8,7 @@ normalised form so a demo can show exact matches, normalised-only
 pairs, and singletons — and propose a rename plan that folds the
 squashed spelling into the canonical one.
 """
+
 from __future__ import annotations
 
 import re
@@ -47,8 +48,9 @@ def verify(labels: list[str]) -> dict:
     for norm in sorted(by_norm):
         names = sorted(set(by_norm[norm]))
         kind = "singleton" if len(names) == 1 else "normalized-only"
-        groups.append({"normalized": norm, "names": names, "kind": kind,
-                       "count": len(by_norm[norm])})
+        groups.append(
+            {"normalized": norm, "names": names, "kind": kind, "count": len(by_norm[norm])}
+        )
     return {
         "groups": groups,
         "exact": sum(1 for g in groups if g["kind"] == "singleton"),
@@ -67,8 +69,7 @@ def rename_plan(labels: list[str]) -> list[dict]:
         canon = canonical_name(group["names"])
         for name in group["names"]:
             if name != canon:
-                plan.append({"from": name, "to": canon,
-                             "normalized": group["normalized"]})
+                plan.append({"from": name, "to": canon, "normalized": group["normalized"]})
     return sorted(plan, key=lambda p: p["from"].lower())
 
 

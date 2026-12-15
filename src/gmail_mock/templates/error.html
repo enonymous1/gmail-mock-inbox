@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} — Mock Gmail{% endblock %}
+{% block content %}
+<div class="card pad22">
+  <h1 class="mt0">{{ code }}</h1>
+  <p>{{ message }}</p>
+  <p><a class="btn" href="{{ url_for('inbox') }}">← Back to inbox</a></p>
+</div>
+{% endblock %}

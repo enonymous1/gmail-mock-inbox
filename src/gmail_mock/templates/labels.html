@@ -3,7 +3,7 @@
 {% block content %}
 <div class="toolbar"><h1>Labels — verify &amp; rename</h1><span class="sub">{{ verify.total }} labels &middot; {{ verify.normalized_only }} normalised-only groups</span></div>
 {% if applied is defined and applied is not none %}
-<p><span class="badge ok">Applied</span> Renamed {{ applied }} message label(s). The squashed spellings are now folded into their canonical labels. <a href="{{ url_for('labels') }}">Refresh</a> — or Reset demo (top right) to restore the seed.</p>
+<p class="banner" role="status"><span class="badge ok">Applied</span> Renamed {{ applied }} message label(s). The squashed spellings are now folded into their canonical labels. Reset demo (top right) restores the seed exactly.</p>
 {% endif %}
 <p class="muted">Same idea as <code>gmail-toolkit labels verify</code>: labels that differ only by case, spaces, apostrophes or hyphens are one label spelled twice. Canonical spelling is the longest / most common form.</p>
 <div class="grid2">
@@ -11,16 +11,37 @@
   <h2>Rename plan — {{ plan|length }} renames</h2>
   {% if plan %}
   <table class="rows wrap">
-    {% for p in plan %}<tr><td><code>{{ p.from }}</code></td><td>→</td><td><code>{{ p.to }}</code></td><td class="muted">{{ p.normalized }}</td></tr>{% endfor %}
+    <thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Messages</th></tr></thead>
+    <tbody>
+    {% for p in plan %}<tr><td><code>{{ p.from }}</code></td><td>→ <code>{{ p.to }}</code></td><td>{{ p.messages }}</td></tr>{% endfor %}
+    </tbody>
   </table>
-  <form action="{{ url_for('apply_rename') }}" method="post" style="margin-top:12px"><button class="btn primary" type="submit">Apply rename plan (in-memory demo)</button></form>
+  <form action="{{ url_for('apply_rename') }}" method="post" class="mt12"><button class="btn primary" type="submit">Apply rename plan (in-memory demo)</button></form>
   {% else %}<p class="muted">No squashed spellings left — everything is canonical. Reset the demo to see the plan again.</p>{% endif %}
 </section>
 <section class="card">
-  <h2>Verify groups</h2>
+  <h2>Normalised-only groups — {{ verify.normalized_groups|length }}</h2>
   <table class="rows wrap">
-    {% for g in verify.groups %}<tr><td><code>{{ g.normalized }}</code></td><td>{% for n in g.names %}<span class="chip">{{ n }}</span>{% endfor %}</td><td>{% if g.kind == 'normalized-only' %}<span class="badge high">normalised-only</span>{% else %}<span class="badge ok">exact</span>{% endif %}</td></tr>{% endfor %}
+    <thead><tr><th scope="col">Normalised</th><th scope="col">Spellings</th><th scope="col">Messages</th></tr></thead>
+    <tbody>
+    {% for g in verify.normalized_groups %}
+    <tr><td><code>{{ g.normalized }}</code></td>
+        <td>{% for n in g.names %}<a class="chip" href="{{ url_for('inbox', label=n) }}">{{ n }}</a>{% endfor %} <span class="badge high">normalised-only</span></td>
+        <td>{{ g.messages }}</td></tr>
+    {% endfor %}
+    </tbody>
   </table>
+  <details class="exact">
+    <summary>{{ verify.exact_groups|length }} exact / singleton labels</summary>
+    <table class="rows wrap">
+      <thead><tr><th scope="col">Label</th><th scope="col">Messages</th></tr></thead>
+      <tbody>
+      {% for g in verify.exact_groups %}
+      <tr><td>{% for n in g.names %}<a class="chip" href="{{ url_for('inbox', label=n) }}">{{ n }}</a>{% endfor %}</td><td>{{ g.messages }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </details>
 </section>
 </div>
 {% endblock %}

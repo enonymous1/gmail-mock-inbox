@@ -9,7 +9,8 @@ from gmail_mock.store import Store
 def client(tmp_path, monkeypatch):
     # Write a fresh deterministic seed to a temp file so tests never
     # depend on the committed data/seed.json existing yet.
-    import copy, json
+    import json
+
     doc = generate()
     p = tmp_path / "seed.json"
     p.write_text(json.dumps(doc), encoding="utf-8")

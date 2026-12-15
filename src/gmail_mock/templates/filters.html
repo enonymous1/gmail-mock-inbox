@@ -1,30 +1,45 @@
 {% extends "base.html" %}
 {% block title %}Filters — Mock Gmail{% endblock %}
 {% block content %}
-<div class="toolbar"><h1>Filters</h1><span class="sub">{{ filters|length }} filters</span><a class="btn" href="{{ url_for('filters_export') }}">Download mailFilters.xml</a></div>
-<p class="muted">Same heuristics as gmail-filter-builder's security check, run over the seeded filters only — it never changes or deletes anything.</p>
+<div class="toolbar">
+  <h1>Filters</h1><span class="sub">{{ filters|length }} filters</span>
+  <span class="spacer"></span>
+  <a class="btn" href="{{ url_for('filter_new') }}">Create filter</a>
+  <a class="btn" href="{{ url_for('settings_filters') }}">Settings / import</a>
+  <a class="btn" href="{{ url_for('filters_export') }}">Download mailFilters.xml</a>
+</div>
+<p class="muted">Same heuristics as gmail-filter-builder's security check, run over the mock filters only — it never changes or deletes anything.</p>
+{% if request.args.get('created') %}<p class="banner" role="status">Filter {{ request.args.get('created') }} created{% if request.args.get('touched') not in (None, '0') %} and applied to {{ request.args.get('touched') }} matching message(s){% endif %}.</p>{% endif %}
 {% if security.high or security.medium %}
-<section class="card" style="margin-bottom:14px">
+<section class="card mb14">
   <h2>Security check</h2>
-  {% for r in security.high %}<p><span class="badge high">High</span> <b>{{ r.name }}</b> — {{ r.why }}</p>{% endfor %}
-  {% for r in security.medium %}<p><span class="badge med">Medium</span> <b>{{ r.name }}</b> — {{ r.why }}</p>{% endfor %}
+  {% for r in security.high %}<p><span class="badge high">High</span> <a href="#{{ r.id }}"><b>{{ r.name }}</b></a> — {{ r.why }}</p>{% endfor %}
+  {% for r in security.medium %}<p><span class="badge med">Medium</span> <a href="#{{ r.id }}"><b>{{ r.name }}</b></a> — {{ r.why }}</p>{% endfor %}
 </section>
 {% endif %}
 {% if duplicates %}
-<section class="card" style="margin-bottom:14px">
+<section class="card mb14">
   <h2>Duplicate filters — {{ duplicates|length }} group(s)</h2>
-  {% for g in duplicates %}<p>{% for f in g %}<code>{{ f.id }}</code> {{ f.name }}{% if not loop.last %} &middot; {% endif %}{% endfor %}</p>{% endfor %}
+  {% for g in duplicates %}<p>{% for f in g %}<a href="#{{ f.id }}"><code>{{ f.id }}</code> {{ f.name }}</a>{% if not loop.last %} &middot; {% endif %}{% endfor %}</p>{% endfor %}
 </section>
 {% endif %}
 <div class="card"><table class="rows wrap">
-  <tr><td><b>Filter</b></td><td><b>Matches</b></td><td><b>Then</b></td></tr>
-  {% for f in filters %}
-  <tr>
-    <td style="white-space:normal">{{ f.name }} <span class="muted">({{ f.id }})</span></td>
-    <td style="white-space:normal">{% for k, v in f.criteria.items() %}<span class="chip">{{ k }}: {{ v }}</span>{% else %}<span class="chip">all mail</span>{% endfor %}</td>
-    <td style="white-space:normal">{% for k, v in f.actions.items() %}<span class="chip">{{ k }}: {{ v }}</span>{% endfor %}</td>
+  <thead><tr><th scope="col">Filter</th><th scope="col">Matches</th><th scope="col">Then</th><th scope="col">Actions</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+  <tr id="{{ row.filter.id }}">
+    <td>{{ row.filter.name }} <span class="muted">({{ row.filter.id }})</span></td>
+    <td>{% for chip in row.criteria %}<span class="chip">{{ chip }}</span>{% endfor %}</td>
+    <td>{% for chip in row.actions %}<span class="chip">{{ chip }}</span>{% endfor %}</td>
+    <td class="nowrap">
+      <a class="btn" href="{{ url_for('filter_edit', filter_id=row.filter.id) }}">Edit</a>
+      <form action="{{ url_for('filter_delete', filter_id=row.filter.id) }}" method="post" class="inline" data-confirm="Delete filter {{ row.filter.id }}?">
+        <button class="btn danger" type="submit">Delete</button>
+      </form>
+    </td>
   </tr>
   {% endfor %}
+  </tbody>
 </table></div>
-<p class="small muted" style="margin-top:10px">Export is Gmail's own <code>mailFilters.xml</code> format — the file Gmail's Settings → Filters → Import filters accepts. Import it into a throwaway Gmail account only; the mock data is fictional.</p>
+<p class="small muted mt10">Export is Gmail's own <code>mailFilters.xml</code> format. To rehearse the round trip without real Gmail, use <a href="{{ url_for('settings_filters') }}">Settings → Filters and Blocked Addresses</a> in this mock.</p>
 {% endblock %}

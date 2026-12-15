@@ -9,6 +9,7 @@ in the message (mock semantics: Gmail has no has:unsubscribe operator).
 
 Messages are plain dicts as stored in data/seed.json. No Gmail API here.
 """
+
 from __future__ import annotations
 
 import re
@@ -21,9 +22,9 @@ _SIZE_RE = re.compile(r"^(\d+(?:\.\d+)?)\s*([kmg]?b?)?$", re.IGNORECASE)
 # twitter.com) splits into from:(facebookmail.com + OR + twitter.com)
 # and matches nothing.
 _TOKEN_RE = re.compile(r'[A-Za-z]+:\([^)]*\)|\([^)]*\)|[A-Za-z]+:"[^"]+"|"[^"]+"|\S+')
-_FIELD_PAREN_RE = re.compile(r'^([A-Za-z]+):\((.*)\)$')
+_FIELD_PAREN_RE = re.compile(r"^([A-Za-z]+):\((.*)\)$")
 _FIELD_QUOTED_RE = re.compile(r'^([A-Za-z]+):"(.*)"$')
-_OR_SPLIT_RE = re.compile(r'\s+OR\s+|\s+', re.IGNORECASE)
+_OR_SPLIT_RE = re.compile(r"\s+OR\s+|\s+", re.IGNORECASE)
 
 
 def parse_size(value: str) -> int | None:
@@ -33,9 +34,16 @@ def parse_size(value: str) -> int | None:
         return None
     num = float(m.group(1))
     unit = (m.group(2) or "").lower()
-    mult = {"": 1, "b": 1, "k": 1024, "kb": 1024,
-            "m": 1024 ** 2, "mb": 1024 ** 2,
-            "g": 1024 ** 3, "gb": 1024 ** 3}[unit]
+    mult = {
+        "": 1,
+        "b": 1,
+        "k": 1024,
+        "kb": 1024,
+        "m": 1024**2,
+        "mb": 1024**2,
+        "g": 1024**3,
+        "gb": 1024**3,
+    }[unit]
     return int(num * mult)
 
 
@@ -50,8 +58,9 @@ def _parse_date(value: str) -> date | None:
 class Clause:
     __slots__ = ("field", "value", "negated", "alts")
 
-    def __init__(self, field: str, value: str, negated: bool = False,
-                 alts: tuple[str, ...] | None = None):
+    def __init__(
+        self, field: str, value: str, negated: bool = False, alts: tuple[str, ...] | None = None
+    ):
         self.field = field
         self.value = value
         self.negated = negated
@@ -91,8 +100,7 @@ def parse_query(query: str) -> list[list[Clause]]:
             groups[-1].append(Clause(field, m.group(2), negated, alts=alts))
             continue
         if len(tok) >= 2 and tok.startswith("(") and tok.endswith(")"):
-            groups[-1].append(Clause("text", tok[1:-1], negated,
-                                     alts=_split_alts(tok[1:-1])))
+            groups[-1].append(Clause("text", tok[1:-1], negated, alts=_split_alts(tok[1:-1])))
             continue
         m = _FIELD_QUOTED_RE.match(tok)
         if m and m.group(1).lower() in {"from", "to", "subject", "label"}:
@@ -104,8 +112,19 @@ def parse_query(query: str) -> list[list[Clause]]:
         if ":" in tok:
             field, value = tok.split(":", 1)
             field = field.lower()
-            if field in {"from", "to", "subject", "label", "in", "is",
-                         "has", "larger", "smaller", "after", "before"}:
+            if field in {
+                "from",
+                "to",
+                "subject",
+                "label",
+                "in",
+                "is",
+                "has",
+                "larger",
+                "smaller",
+                "after",
+                "before",
+            }:
                 groups[-1].append(Clause(field, value, negated))
                 continue
         groups[-1].append(Clause("text", tok, negated))
@@ -114,11 +133,15 @@ def parse_query(query: str) -> list[list[Clause]]:
 
 
 def _haystack(msg: dict) -> str:
-    return " ".join([
-        msg.get("from_name", ""), msg.get("from_email", ""),
-        msg.get("subject", ""), msg.get("snippet", ""),
-        msg.get("body", ""),
-    ]).lower()
+    return " ".join(
+        [
+            msg.get("from_name", ""),
+            msg.get("from_email", ""),
+            msg.get("subject", ""),
+            msg.get("snippet", ""),
+            msg.get("body", ""),
+        ]
+    ).lower()
 
 
 def _field_text(msg: dict, field: str) -> str:

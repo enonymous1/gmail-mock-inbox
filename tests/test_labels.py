@@ -15,8 +15,7 @@ def test_verify_finds_pairs():
 
 def test_rename_plan_picks_canonical():
     plan = rename_plan(["Home Depot", "Homedepot", "Lowes", "Lowe's"])
-    assert {p["from"]: p["to"] for p in plan} == {
-        "Homedepot": "Home Depot", "Lowes": "Lowe's"}
+    assert {p["from"]: p["to"] for p in plan} == {"Homedepot": "Home Depot", "Lowes": "Lowe's"}
     assert canonical_name(["Homedepot", "Home Depot"]) == "Home Depot"
 
 
