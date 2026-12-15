@@ -31,6 +31,31 @@ the three hook messages, whose `@facebookmail.com` / `@twitter.com` /
 `@linkedin.com` domains are the point of that demo. Nothing here is
 real mail.
 
+## Screenshots
+
+Desktop inbox, light and dark (Light/Dark/Auto control, Auto default
+following the OS):
+
+| Light | Dark |
+| --- | --- |
+| ![Mock inbox, desktop light theme](screenshots/inbox-light.png) | ![Mock inbox, desktop dark theme](screenshots/inbox-dark.png) |
+
+Settings → Filters and Blocked Addresses (mock) with the filter
+import round trip, light and dark:
+
+| Light | Dark |
+| --- | --- |
+| ![Settings filters and import page, desktop light theme](screenshots/settings-light.png) | ![Settings filters and import page, desktop dark theme](screenshots/settings-dark.png) |
+
+Mobile inbox, light and dark (Pixel 7 emulation, not a real device):
+
+| Light | Dark |
+| --- | --- |
+| ![Mock inbox, mobile light theme, Pixel 7 emulation](screenshots/inbox-mobile-light.png) | ![Mock inbox, mobile dark theme, Pixel 7 emulation](screenshots/inbox-mobile-dark.png) |
+
+Device/viewport record for every shot:
+[screenshots/manifest.json](screenshots/manifest.json).
+
 ## Run
 
 ```bash

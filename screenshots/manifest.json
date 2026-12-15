@@ -34,6 +34,17 @@
       "emulation": "Playwright device descriptor emulation, not a real device"
     },
     {
+      "file": "settings-dark.png",
+      "page": "/settings/filters",
+      "device": "Desktop Chrome",
+      "viewport": "1280x720",
+      "device_scale_factor": 1,
+      "is_mobile": false,
+      "has_touch": false,
+      "color_scheme": "dark",
+      "emulation": "Playwright device descriptor emulation, not a real device"
+    },
+    {
       "file": "inbox-mobile-light.png",
       "page": "/inbox",
       "device": "Pixel 7",
