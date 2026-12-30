@@ -1,9 +1,12 @@
 # AGENTS.md
 
-Seeded, local-only mock Gmail (Flask + Jinja2) for demos and training:
-400 fictional messages, 42 labels, 24 filters, in-memory state, Reset
-restores the seed exactly. No real mail, no Google account, nothing
-leaves the machine — that claim is the product, keep it literal.
+Seeded mock Gmail (Flask + Jinja2) for demos and training: 400
+fictional messages, 42 labels, 24 filters, in-memory state, Reset
+restores the seed exactly. The local app is the full interactive
+product; the GitHub Pages site is the same seed frozen read-only by
+CI (`demo/freeze_demo.py`, `DEMO_READONLY` mode). No real mail, no
+Google account; the only thing that leaves the machine is the frozen
+fictional demo.
 
 ## Commands
 
@@ -11,9 +14,10 @@ leaves the machine — that claim is the product, keep it literal.
   Faker/pytest/ruff dev-only)
 - Dev/run: `gmail-mock serve` (127.0.0.1:5000, next free port if taken)
   or `PYTHONPATH=src python -m gmail_mock.app serve`
-- Test: `pytest -q` · Single test: `pytest -q tests/test_demo.py -k reset`
-- Lint/format: `ruff check --no-cache src tests` and
-  `ruff format --check src tests`
+- Test: `pytest -q` plus `node --test tests/js/test_search.test.js`
+- Lint/format: `ruff check --no-cache src tests demo` and
+  `ruff format --check src tests demo`
+- Freeze demo: `python demo/freeze_demo.py --out _site`
 - Regenerate seed: `gmail-mock seed` (rewrites `data/seed.json`)
 
 Done means: ruff check + ruff format --check + full pytest pass on the
@@ -41,13 +45,17 @@ Always:
 Ask first:
 - Adding a dependency, changing the seed's shape/counts, or widening
   the mock toward real Gmail behaviour beyond demo scope.
-- Anything that would make the app reachable beyond localhost.
+- Anything that would make the interactive app reachable beyond
+  localhost, or add mutation surface to the frozen demo.
 
 Never:
 - Write to `data/seed.json` from the web app; it is read-only seed
   state. Regeneration is the `seed` command only.
 - Weaken the guard tests (cache-busting, contrast AA, external-link
-  rule, screenshot manifest, reset/import round trips) to go green.
+  rule, screenshot manifest, reset/import round trips, frozen-demo
+  no-mutation/banner/link guards) to go green.
+- Ship a frozen page with a dead control: demo mode removes mutation
+  controls, it never disables-and-leaves them.
 - Commit secrets, `.env` files, caches, or `*.egg-info`.
 
 ## Further context

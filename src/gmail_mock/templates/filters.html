@@ -4,7 +4,7 @@
 <div class="toolbar">
   <h1>Filters</h1><span class="sub">{{ filters|length }} filters</span>
   <span class="spacer"></span>
-  <a class="btn" href="{{ url_for('filter_new') }}">Create filter</a>
+  {% if not demo_readonly %}<a class="btn" href="{{ url_for('filter_new') }}">Create filter</a>{% endif %}
   <a class="btn" href="{{ url_for('settings_filters') }}">Settings / import</a>
   <a class="btn" href="{{ url_for('filters_export') }}">Download mailFilters.xml</a>
 </div>
@@ -24,19 +24,21 @@
 </section>
 {% endif %}
 <div class="card"><table class="rows wrap">
-  <thead><tr><th scope="col">Filter</th><th scope="col">Matches</th><th scope="col">Then</th><th scope="col">Actions</th></tr></thead>
+  <thead><tr><th scope="col">Filter</th><th scope="col">Matches</th><th scope="col">Then</th>{% if not demo_readonly %}<th scope="col">Actions</th>{% endif %}</tr></thead>
   <tbody>
   {% for row in rows %}
   <tr id="{{ row.filter.id }}">
     <td>{{ row.filter.name }} <span class="muted">({{ row.filter.id }})</span></td>
     <td>{% for chip in row.criteria %}<span class="chip">{{ chip }}</span>{% endfor %}</td>
     <td>{% for chip in row.actions %}<span class="chip">{{ chip }}</span>{% endfor %}</td>
+{% if not demo_readonly %}
     <td class="nowrap">
       <a class="btn" href="{{ url_for('filter_edit', filter_id=row.filter.id) }}">Edit</a>
       <form action="{{ url_for('filter_delete', filter_id=row.filter.id) }}" method="post" class="inline" data-confirm="Delete filter {{ row.filter.id }}?">
         <button class="btn danger" type="submit">Delete</button>
       </form>
     </td>
+{% endif %}
   </tr>
   {% endfor %}
   </tbody>

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Search: Mock Gmail{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <h1>Search</h1>
+  <span class="sub">Runs in your browser over the seeded index</span>
+  <a class="btn" href="{{ url_for('inbox') }}">Clear</a>
+</div>
+<p class="small muted">Supported operators: <code>from:</code> <code>to:</code> <code>subject:</code> <code>label:</code> <code>in:inbox|sent|starred|spam|trash|all</code> <code>is:read|unread|starred|important</code> <code>has:attachment</code> <code>larger:5M</code> <code>smaller:500K</code> <code>after:2026-10-01</code> <code>before:2026-11-01</code> &middot; <code>"quoted phrase"</code>, <code>-from:x</code>, <code>OR</code>, <code>from:(a OR b)</code>. An unsupported operator is reported below, never silently ignored.</p>
+<p class="search-status" id="searchStatus" role="status" aria-live="polite">Loading the seeded index...</p>
+<div class="card">
+  <ul class="search-results" id="searchResults" data-message-url="{{ url_for('message', msg_id='__ID__') }}"></ul>
+</div>
+<noscript><p class="banner error">Search needs JavaScript in this static demo. The inbox and label pages work without it.</p></noscript>
+<script src="{{ asset_url('search.js') }}"></script>
+{% endblock %}

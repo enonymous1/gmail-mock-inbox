@@ -4,12 +4,17 @@
 <div class="toolbar">
   <h1>Settings</h1><span class="sub">Filters and Blocked Addresses (mock)</span>
   <span class="spacer"></span>
-  <a class="btn" href="{{ url_for('filter_new') }}">Create a new filter</a>
+  {% if not demo_readonly %}<a class="btn" href="{{ url_for('filter_new') }}">Create a new filter</a>{% endif %}
   <a class="btn" href="{{ url_for('filters_export') }}">Export</a>
 </div>
 <p class="settings-note">This is the mock stand-in for Gmail's <b>Settings → See all settings → Filters and Blocked Addresses</b>, so the tutorial round trip can be recorded without a real account. Importing here only changes the in-memory demo; Reset restores the seed.</p>
 {% if error %}<p class="banner error" role="alert">{{ error }}</p>{% endif %}
 {% if imported %}<p class="banner" role="status">Created {{ imported }} filter(s){% if touched not in (None, '0') %} and applied them to {{ touched }} matching conversation(s){% endif %}.</p>{% endif %}
+{% if demo_readonly %}<section class="card mb14">
+  <h2>Import filters</h2>
+  <p class="muted">Importing needs the local app, where the round trip runs against the in-memory seed. This frozen demo shows the seeded filters below and the export download above.</p>
+</section>
+{% else %}
 <section class="card mb14">
   <h2>Import filters</h2>
   <p class="muted">Choose a <code>gmail-filters.xml</code> file exported from gmail-filter-builder (or a Gmail <code>mailFilters.xml</code>), or paste its XML. You'll see exactly what would be created before anything changes.</p>
@@ -27,23 +32,26 @@
     <p class="mt12"><button class="btn primary" type="submit">Import filters</button></p>
   </form>
 </section>
+{% endif %}
 <section class="card">
   <h2>Filters — {{ filters|length }}</h2>
   <table class="rows wrap">
-    <thead><tr><th scope="col">Matches</th><th scope="col">Then</th><th scope="col">Actions</th></tr></thead>
+    <thead><tr><th scope="col">Matches</th><th scope="col">Then</th>{% if not demo_readonly %}<th scope="col">Actions</th>{% endif %}</tr></thead>
     <tbody>
     {% for row in rows %}
     <tr id="{{ row.filter.id }}">
       <td>{% for chip in row.criteria %}<span class="chip">{{ chip }}</span>{% endfor %}<div class="small muted">{{ row.filter.name }} ({{ row.filter.id }})</div></td>
       <td>{% for chip in row.actions %}<span class="chip">{{ chip }}</span>{% endfor %}</td>
-      <td class="nowrap">
+  {% if not demo_readonly %}
+    <td class="nowrap">
         <a class="btn" href="{{ url_for('filter_edit', filter_id=row.filter.id) }}">Edit</a>
         <form action="{{ url_for('filter_delete', filter_id=row.filter.id) }}" method="post" class="inline" data-confirm="Delete filter {{ row.filter.id }}?">
           <input type="hidden" name="next" value="{{ url_for('settings_filters') }}" />
           <button class="btn danger" type="submit">Delete</button>
         </form>
       </td>
-    </tr>
+  {% endif %}
+  </tr>
     {% endfor %}
     </tbody>
   </table>

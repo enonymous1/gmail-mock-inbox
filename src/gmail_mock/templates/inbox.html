@@ -4,12 +4,13 @@
 <div class="toolbar">
   <h1>{% if label %}{{ label }}{% elif q %}Search: <code>{{ q }}</code>{% else %}Inbox{% endif %}</h1>
   <span class="sub">{{ range_start }}–{{ range_end }} of {{ total }} messages</span>
-  {% if q %}<a class="btn" href="{{ url_for('filter_new', q=q) }}">Create filter from search</a>{% endif %}
+  {% if q and not demo_readonly %}<a class="btn" href="{{ url_for('filter_new', q=q) }}">Create filter from search</a>{% endif %}
   {% if q or label %}<a class="btn" href="{{ url_for('inbox') }}">Clear</a>{% endif %}
 </div>
 {% if reset_done %}<p class="banner" role="status">Demo reset — seed restored exactly (messages, labels, and filters).</p>{% endif %}
-<p class="small muted">Operators: <code>from:</code> <code>to:</code> <code>subject:</code> <code>label:</code> <code>in:inbox|sent|starred|spam|trash|all</code> <code>is:read|unread|starred|important</code> <code>has:attachment</code> <code>larger:5M</code> <code>after:2026-10-01</code> &middot; <code>"quoted phrase"</code>, <code>-from:x</code>, <code>OR</code>, <code>from:(a OR b)</code>. Try: <a href="{{ url_for('inbox', q='has:attachment larger:5M') }}">has:attachment larger:5M</a> &middot; <a href="{{ url_for('inbox', q='label:"Home Depot"') }}">label:"Home Depot"</a> &middot; <a href="{{ url_for('inbox', q='from:(facebookmail.com OR twitter.com) has:unsubscribe -urgent larger:10M') }}">tutorial hook query</a></p>
-<form action="{{ url_for('bulk') }}" method="post">
+{% if demo_readonly %}<p class="small muted">Search runs in your browser over the seeded index. Supported operators: <code>from:</code> <code>to:</code> <code>subject:</code> <code>label:</code> <code>in:inbox|sent|starred|spam|trash|all</code> <code>is:read|unread|starred|important</code> <code>has:attachment</code> <code>larger:5M</code> <code>smaller:500K</code> <code>after:2026-10-01</code> <code>before:2026-11-01</code> &middot; <code>"quoted phrase"</code>, <code>-from:x</code>, <code>OR</code>, <code>from:(a OR b)</code>. Anything else is reported, never silently ignored. Try: <a href="{{ url_for('demo_search', q='has:attachment larger:5M') }}">has:attachment larger:5M</a> &middot; <a href="{{ url_for('demo_search', q='label:"Home Depot"') }}">label:"Home Depot"</a> &middot; <a href="{{ url_for('demo_search', q='from:(facebookmail.com OR twitter.com) has:unsubscribe -urgent larger:10M') }}">tutorial hook query</a></p>{% else %}<p class="small muted">Operators: <code>from:</code> <code>to:</code> <code>subject:</code> <code>label:</code> <code>in:inbox|sent|starred|spam|trash|all</code> <code>is:read|unread|starred|important</code> <code>has:attachment</code> <code>larger:5M</code> <code>after:2026-10-01</code> &middot; <code>"quoted phrase"</code>, <code>-from:x</code>, <code>OR</code>, <code>from:(a OR b)</code>. Try: <a href="{{ url_for('inbox', q='has:attachment larger:5M') }}">has:attachment larger:5M</a> &middot; <a href="{{ url_for('inbox', q='label:"Home Depot"') }}">label:"Home Depot"</a> &middot; <a href="{{ url_for('inbox', q='from:(facebookmail.com OR twitter.com) has:unsubscribe -urgent larger:10M') }}">tutorial hook query</a></p>{% endif %}
+{% if not demo_readonly %}<form action="{{ url_for('bulk') }}" method="post">{% endif %}
+{% if not demo_readonly %}
   <input type="hidden" name="next" value="{{ request.full_path }}" />
   <div class="bulkbar" aria-label="Bulk actions">
     <button class="btn" type="submit" name="action" value="archive">Archive</button>
@@ -22,10 +23,11 @@
     <button class="btn" type="submit" name="action" value="label">Apply</button>
     <span class="small muted" id="bulkCount" aria-live="polite"></span>
   </div>
+{% endif %}
   <div class="card">
   <table class="rows">
     <thead><tr>
-      <th class="check" scope="col"><input type="checkbox" id="selectAll" aria-label="Select all messages on this page" /></th>
+      {% if not demo_readonly %}<th class="check" scope="col"><input type="checkbox" id="selectAll" aria-label="Select all messages on this page" /></th>{% endif %}
       <th class="starcell" scope="col"><span class="muted" aria-hidden="true">★</span></th>
       <th class="sender" scope="col">From</th>
       <th class="subj" scope="col">Subject</th>
@@ -36,8 +38,8 @@
     <tbody>
     {% for m in messages %}
     <tr class="{% if not m.read %}unread{% endif %}">
-      <td class="check"><input type="checkbox" name="ids" value="{{ m.id }}" aria-label="Select message: {{ m.subject }}" /></td>
-      <td class="starcell"><button class="star-btn {% if m.starred %}on{% endif %}" type="submit" name="next" value="{{ request.full_path }}" formaction="{{ url_for('toggle_star', msg_id=m.id) }}" formmethod="post" aria-label="{% if m.starred %}Unstar{% else %}Star{% endif %} message: {{ m.subject }}" aria-pressed="{{ 'true' if m.starred else 'false' }}">{% if m.starred %}★{% else %}☆{% endif %}</button></td>
+      {% if not demo_readonly %}<td class="check"><input type="checkbox" name="ids" value="{{ m.id }}" aria-label="Select message: {{ m.subject }}" /></td>{% endif %}
+      <td class="starcell">{% if demo_readonly %}<span class="star-btn {% if m.starred %}on{% endif %}" role="img" aria-label="{% if m.starred %}Starred{% else %}Not starred{% endif %}">{% if m.starred %}★{% else %}☆{% endif %}</span>{% else %}<button class="star-btn {% if m.starred %}on{% endif %}" type="submit" name="next" value="{{ request.full_path }}" formaction="{{ url_for('toggle_star', msg_id=m.id) }}" formmethod="post" aria-label="{% if m.starred %}Unstar{% else %}Star{% endif %} message: {{ m.subject }}" aria-pressed="{{ 'true' if m.starred else 'false' }}">{% if m.starred %}★{% else %}☆{% endif %}</button>{% endif %}</td>
       <td class="sender">{{ m.from_name }}{% if thread_counts[m.thread_id] > 1 %} <span class="thread-n">({{ thread_counts[m.thread_id] }})</span>{% endif %}{% if m.important %} <span class="important" title="Important" aria-label="Important">!</span>{% endif %}</td>
       <td class="subj"><a href="{{ url_for('message', msg_id=m.id) }}">{{ m.subject }}</a> <span class="muted">— {{ m.snippet }}</span></td>
       <td class="labels">{% for lab in m.labels %}{% if lab not in ('INBOX','SENT') %}<a class="chip" href="{{ url_for('inbox', label=lab) }}">{{ lab }}</a>{% endif %}{% endfor %}</td>
@@ -45,12 +47,12 @@
       <td class="date">{{ m.date|human_date }}</td>
     </tr>
     {% else %}
-    <tr><td colspan="7" class="pad18">No messages match. Try clearing the search or <a href="{{ url_for('inbox') }}">back to Inbox</a>.</td></tr>
+    <tr><td colspan="{{ 6 if demo_readonly else 7 }}" class="pad18">No messages match. Try clearing the search or <a href="{{ url_for('inbox') }}">back to Inbox</a>.</td></tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
-</form>
+{% if not demo_readonly %}</form>{% endif %}
 <div class="pager">
   {% if page > 1 %}<a class="btn" href="{{ url_for('inbox', q=q, label=label, page=page-1) }}">← Newer</a>{% endif %}
   <span>{{ range_start }}–{{ range_end }} of {{ total }} &middot; page {{ page }} of {{ pages }}</span>

@@ -1,4 +1,4 @@
-"""Flask app: local-only mock Gmail inbox.
+"""Flask app: mock Gmail inbox (local app, read-only frozen demo).
 
 Run:  gmail-mock serve            (or python -m gmail_mock.app)
 Then:  http://127.0.0.1:5000/   (next free port if 5000 is taken)
@@ -147,9 +147,19 @@ def _criteria_from_query(q: str) -> dict:
     return {"id": "", "name": "", "criteria": criteria, "actions": actions}
 
 
-def create_app(store: Store | None = None) -> Flask:
+def create_app(
+    store: Store | None = None,
+    demo_readonly: bool = False,
+    demo_build_date: str = "",
+) -> Flask:
     app = Flask(__name__)
     app.config["STORE"] = store or Store()
+    # Read-only demo mode is what demo/freeze_demo.py renders into the
+    # static GitHub Pages site: mutation controls are removed from the
+    # templates, POST routes refuse, and opening a message does not
+    # mark it read. Off by default, so the local app is unchanged.
+    app.config["DEMO_READONLY"] = demo_readonly
+    app.config["DEMO_BUILD_DATE"] = demo_build_date
     app.jinja_env.filters["human_size"] = human_size
     app.jinja_env.filters["human_date"] = human_date
 
@@ -165,10 +175,22 @@ def create_app(store: Store | None = None) -> Flask:
         response.headers.setdefault("Referrer-Policy", "no-referrer")
         return response
 
+    @app.before_request
+    def _demo_readonly_guard():
+        if not app.config["DEMO_READONLY"]:
+            return None
+        if request.method == "POST":
+            abort(405)
+        if request.endpoint in {"compose", "filter_new", "filter_edit"}:
+            abort(404)
+        return None
+
     @app.context_processor
     def _context():
         store = app.config["STORE"]
         return {
+            "demo_readonly": app.config["DEMO_READONLY"],
+            "demo_build_date": app.config["DEMO_BUILD_DATE"],
             "counts": store.counts(),
             "labels": store.sidebar_labels(),
             "version": __version__,
@@ -230,7 +252,8 @@ def create_app(store: Store | None = None) -> Flask:
         msg = store().get(msg_id)
         if msg is None:
             abort(404)
-        msg["read"] = True  # opening marks read, like Gmail
+        if not app.config["DEMO_READONLY"]:
+            msg["read"] = True  # opening marks read, like Gmail
         thread = [m for m in store().messages if m["thread_id"] == msg["thread_id"]]
         thread.sort(key=lambda m: m.get("date", ""))
         return render_template("message.html", msg=msg, thread=thread)
@@ -431,6 +454,36 @@ def create_app(store: Store | None = None) -> Flask:
         )
         store().pending_import = []
         return redirect(url_for("settings_filters", imported=created, touched=touched))
+
+    @app.route("/search")
+    def demo_search():
+        """Client-side search page for the frozen demo (demo mode only)."""
+        if not app.config["DEMO_READONLY"]:
+            abort(404)
+        return render_template("search.html", q=request.args.get("q", "").strip())
+
+    @app.route("/search-index.json")
+    def demo_search_index():
+        """Seed index the frozen demo search runs over (demo mode only)."""
+        if not app.config["DEMO_READONLY"]:
+            abort(404)
+        fields = (
+            "id",
+            "from_name",
+            "from_email",
+            "to",
+            "subject",
+            "snippet",
+            "body",
+            "labels",
+            "read",
+            "starred",
+            "important",
+            "has_attachment",
+            "size_bytes",
+            "date",
+        )
+        return jsonify([{key: msg.get(key) for key in fields} for msg in store().messages])
 
     @app.route("/api/search")
     def api_search():

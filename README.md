@@ -4,8 +4,12 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-%3E%3D3.10-blue.svg)](pyproject.toml)
 
-Seeded, local-only Gmail-like inbox for demos, training, and UI work —
-no real mail, no Google account, nothing leaves your machine.
+Seeded Gmail-like inbox for demos, training, and UI work: no real
+mail, no Google account.
+
+**Live read-only demo:** <https://enonymous1.github.io/gmail-mock-inbox/>
+(fictional seeded data frozen to static pages; compose, archive,
+labels, filters, and reset need the local app below).
 
 ![Mock inbox, desktop light theme](screenshots/inbox-light.png)
 
@@ -47,11 +51,11 @@ import round trip, light and dark:
 | --- | --- |
 | ![Settings filters and import page, desktop light theme](screenshots/settings-light.png) | ![Settings filters and import page, desktop dark theme](screenshots/settings-dark.png) |
 
-Mobile inbox, light and dark (Pixel 7 emulation, not a real device):
+Mobile inbox, light and dark (headless Chrome at a Pixel 7 viewport, not a real device):
 
 | Light | Dark |
 | --- | --- |
-| ![Mock inbox, mobile light theme, Pixel 7 emulation](screenshots/inbox-mobile-light.png) | ![Mock inbox, mobile dark theme, Pixel 7 emulation](screenshots/inbox-mobile-dark.png) |
+| ![Mock inbox, mobile light theme, Pixel 7 viewport emulation](screenshots/inbox-mobile-light.png) | ![Mock inbox, mobile dark theme, Pixel 7 viewport emulation](screenshots/inbox-mobile-dark.png) |
 
 Device/viewport record for every shot:
 [screenshots/manifest.json](screenshots/manifest.json).
@@ -69,6 +73,12 @@ Or without installing:
 ```bash
 PYTHONPATH=src python -m gmail_mock.app serve
 ```
+
+The local app is the full interactive product. The Pages demo is the
+same seed frozen read-only by CI (`demo/freeze_demo.py`, see
+[demo/README.md](demo/README.md)): browse, labels, filters, settings,
+export download, and client-side search work; anything that mutates
+state is removed and labelled, never a dead button.
 
 State is in-memory only. **Reset demo** (top right) restores the seed
 exactly — messages, labels, and filters, including anything imported
@@ -99,16 +109,20 @@ gmail-mock seed
 
 ```bash
 pytest -q
-ruff check --no-cache src tests
-ruff format --check src tests
+node --test tests/js/test_search.test.js
+ruff check --no-cache src tests demo
+ruff format --check src tests demo
 ```
 
 Covers the search parser (operators, negation, OR, sizes, dates),
 label normalisation / verify / rename, seed counts (400 / 42 / 24,
 5 rename pairs), the Flask routes via the test client, reset/import
-round trips, and guard tests (cache-busting, AA contrast, external
-links, screenshot manifest). CI runs the same gate on Python
-3.10 / 3.12 / 3.13 — see [docs/workflows.md](docs/workflows.md).
+round trips, the frozen demo (no POST forms or mutation endpoints,
+banner on every page, every internal link resolves, search index
+complete), the demo search JS, and guard tests (cache-busting, AA
+contrast, external links, screenshot manifest). CI runs the same gate
+on Python 3.10 / 3.12 / 3.13 and deploys the demo to Pages: see
+[docs/workflows.md](docs/workflows.md).
 
 ## Stack
 

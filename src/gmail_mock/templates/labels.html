@@ -16,7 +16,7 @@
     {% for p in plan %}<tr><td><code>{{ p.from }}</code></td><td>→ <code>{{ p.to }}</code></td><td>{{ p.messages }}</td></tr>{% endfor %}
     </tbody>
   </table>
-  <form action="{{ url_for('apply_rename') }}" method="post" class="mt12"><button class="btn primary" type="submit">Apply rename plan (in-memory demo)</button></form>
+  {% if demo_readonly %}<p class="small muted mt12">Applying the rename plan needs the local app; this frozen demo only shows the plan.</p>{% else %}<form action="{{ url_for('apply_rename') }}" method="post" class="mt12"><button class="btn primary" type="submit">Apply rename plan (in-memory demo)</button></form>{% endif %}
   {% else %}<p class="muted">No squashed spellings left — everything is canonical. Reset the demo to see the plan again.</p>{% endif %}
 </section>
 <section class="card">

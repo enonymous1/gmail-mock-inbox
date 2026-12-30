@@ -13,7 +13,7 @@
 <header class="top">
   <a class="logo" href="{{ url_for('inbox') }}">Mock<span>Gmail</span></a>
   <span class="mock">SEEDED DEMO &middot; NO REAL MAIL</span>
-  <form class="search" action="{{ url_for('inbox') }}" method="get">
+  <form class="search" action="{{ url_for('demo_search') if demo_readonly else url_for('inbox') }}" method="get">
     <input type="search" name="q" value="{{ q|default('') }}" placeholder="Search mail — try from:amazon.example.com, has:attachment, larger:5M, label:&quot;Home Depot&quot;" aria-label="Search mail" />
   </form>
   <span class="meta">{{ counts.inbox }} inbox &middot; {{ counts.inbox_unread }} unread</span>
@@ -38,14 +38,15 @@
       </button>
     </div>
   </div>
-  <form action="{{ url_for('reset') }}" method="post" data-confirm="Reset the demo to the exact seed?">
+  {% if not demo_readonly %}<form action="{{ url_for('reset') }}" method="post" data-confirm="Reset the demo to the exact seed?">
     <button class="btn" type="submit" title="Restore the seed data">Reset demo</button>
-  </form>
+  </form>{% endif %}
 </header>
+{% if demo_readonly %}<div class="demo-banner" role="note"><strong>Read-only demo.</strong> Fictional seeded data, frozen to static pages{% if demo_build_date %} on {{ demo_build_date }} (message dates are as of the build){% endif %}. Compose, archive, labels, filters, and reset need the full interactive app, which runs locally from the repo: <a href="https://github.com/enonymous1/gmail-mock-inbox" target="_blank" rel="noopener noreferrer">github.com/enonymous1/gmail-mock-inbox</a>.</div>{% endif %}
 <div class="layout">
   <aside>
     <nav aria-label="Primary">
-    <p class="compose-p"><a class="btn primary" href="{{ url_for('compose') }}">Compose</a></p>
+    {% if not demo_readonly %}<p class="compose-p"><a class="btn primary" href="{{ url_for('compose') }}">Compose</a></p>{% endif %}
     {% set ep = request.endpoint %}
     <a class="nav {% if ep == 'inbox' and not label and not q %}active{% endif %}" {% if ep == 'inbox' and not label and not q %}aria-current="page"{% endif %} href="{{ url_for('inbox') }}"><span>Inbox</span><span class="n {% if counts.inbox_unread %}unread-n{% endif %}">{{ counts.inbox_unread }} / {{ counts.inbox }}</span></a>
     <a class="nav" href="{{ url_for('inbox', q='is:starred') }}"><span>Starred</span><span class="n">{{ counts.starred }}</span></a>
